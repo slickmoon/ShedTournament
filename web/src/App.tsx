@@ -687,7 +687,7 @@ function App() {
             }}
           />
         )}
-        <Router basename="/shed">
+        <Router basename={process.env.PUBLIC_URL || '/'}>
           <Routes>
             <Route path="/" element={
               <div 

@@ -25,7 +25,7 @@ services:
       context: ./web
       dockerfile: Dockerfile
       args:
-        - PUBLIC_URL=/shed
+        - PUBLIC_URL=/
         - REACT_APP_API_URL=${REACT_APP_API_URL}
     restart: unless-stopped
     networks:
@@ -36,7 +36,7 @@ services:
     depends_on:
       - shed-api
     healthcheck:
-      test: ["CMD", "wget", "--spider", "http://localhost:4321/shed"]
+      test: ["CMD", "wget", "--spider", "http://localhost:4321/"]
       interval: 30s
       timeout: 10s
       retries: 3
