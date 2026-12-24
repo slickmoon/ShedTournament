@@ -25,6 +25,16 @@ colour_values = {
     'black': 7
 }
 
+def _end_visit() -> None:
+    if not _state['red_enabled']:
+        return
+
+    _state['colours_enabled'] = {key: False for key in _state['colours_enabled']}
+    if _state['red_count'] <= 0:
+        _state['red_enabled'] = False
+        _state['colours_enabled'] = {key: True for key in _state['colours_enabled']}
+
+
 class SnookerService:
     @staticmethod
     def get_state(db: Session) -> dict:
@@ -75,33 +85,30 @@ class SnookerService:
             return dict(_state)
 
         if action_type == 'miss':
-            _state['colours_enabled'] = {k: False for k in _state['colours_enabled']}
+            _end_visit()
             return dict(_state)
 
         if action_type == 'foul':
             if slot in ('top', 'bottom'):
-                _state[slot] -= 4
-            _state['colours_enabled'] = {k: False for k in _state['colours_enabled']}
+                opponent = 'bottom' if slot == 'top' else 'top'
+                _state[opponent] += 4
+            _end_visit()
             return dict(_state)
 
         if action_type == 'foul_red':
             if slot in ('top', 'bottom') and _state['red_count'] > 0:
-                _state[slot] -= 4
+                opponent = 'bottom' if slot == 'top' else 'top'
+                _state[opponent] += 4
                 _state['red_count'] -= 1
-            _state['colours_enabled'] = {k: False for k in _state['colours_enabled']}
-            if _state['red_count'] <= 0:
-                _state['red_enabled'] = False
-                _state['colours_enabled'] = {k: True for k in _state['colours_enabled']}
+            _end_visit()
             return dict(_state)
 
         if action_type == 'foul_colour':
             value = colour_values.get(colour)
             if slot in ('top', 'bottom') and isinstance(value, int):
-                _state[slot] -= value
-                if _state['red_enabled']:
-                    _state['colours_enabled'] = {k: False for k in _state['colours_enabled']}
-                else: #no reds, only allow unsunk balls
-                    _state['colours_enabled'][colour] = False
+                opponent = 'bottom' if slot == 'top' else 'top'
+                _state[opponent] += max(4, value)
+                _end_visit()
             return dict(_state)
 
         return dict(_state)
