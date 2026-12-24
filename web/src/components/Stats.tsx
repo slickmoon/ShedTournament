@@ -84,6 +84,28 @@ function getTrendline(data: MatchesPerDay[]) {
   return data.map((d, i) => ({ date: d.date, trend: slope * i + intercept }));
 }
 
+function parseMatchesPerDayDate(date: string): Date | null {
+  const [day, month, shortYear] = date.split('/').map(Number);
+  if (!day || !month || shortYear === undefined || Number.isNaN(shortYear)) return null;
+
+  const year = shortYear <= 68 ? 2000 + shortYear : 1900 + shortYear;
+  const parsedDate = new Date(year, month - 1, day);
+  return parsedDate.getFullYear() === year && parsedDate.getMonth() === month - 1 && parsedDate.getDate() === day
+    ? parsedDate
+    : null;
+}
+
+function getMonthsAgoDate(months: number): Date {
+  const date = new Date();
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() - months);
+  const lastDayOfTargetMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, lastDayOfTargetMonth));
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 const Stats: React.FC<StatsProps> = ({
   playerStreakLongest,
   mostMatchesInDay,
@@ -93,9 +115,18 @@ const Stats: React.FC<StatsProps> = ({
   onPlayerSelect
 }) => {
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
-  const trendlineData = getTrendline(matchesPerDay);
-  const yMin = Math.min(...matchesPerDay.map(d => d.count), 0);
-  const yMax = Math.max(...matchesPerDay.map(d => d.count), 5);
+  const [dateRange, setDateRange] = useState<'all' | '3months' | '1month'>('all');
+  const rangeMonths = dateRange === '1month' ? 1 : dateRange === '3months' ? 3 : null;
+  const cutoffDate = rangeMonths === null ? null : getMonthsAgoDate(rangeMonths);
+  const visibleMatchesPerDay = cutoffDate === null
+    ? matchesPerDay
+    : matchesPerDay.filter(match => {
+        const date = parseMatchesPerDayDate(match.date);
+        return date !== null && date >= cutoffDate;
+      });
+  const trendlineData = getTrendline(visibleMatchesPerDay);
+  const yMin = Math.min(...visibleMatchesPerDay.map(d => d.count), 0);
+  const yMax = Math.max(...visibleMatchesPerDay.map(d => d.count), 5);
 
   const handlePlayerChange = (event: SelectChangeEvent<number>) => {
     const value = Number(event.target.value);
@@ -356,20 +387,29 @@ const Stats: React.FC<StatsProps> = ({
             <Typography variant="body1" sx={{ fontWeight: 'bold', mb: 1 }}>
               Matches Played Per Day
             </Typography>
-            <Box sx={{ mb: 2, maxWidth: 300, mx: 'auto', display: 'flex', justifyContent: 'center' }}>
+            <Box sx={{ mb: 2, mx: 'auto', display: 'flex', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Select
                 value={selectedPlayerId === null ? -1 : selectedPlayerId}
                 onChange={handlePlayerChange}
-                fullWidth
+                sx={{ minWidth: 160 }}
               >
-                <MenuItem value={-1}>All Time</MenuItem>
+                <MenuItem value={-1}>All Players</MenuItem>
                 {players.map((player) => (
                   <MenuItem key={player.id} value={player.id}>{player.player_name}</MenuItem>
                 ))}
               </Select>
+              <Select
+                value={dateRange}
+                onChange={(event: SelectChangeEvent<string>) => setDateRange(event.target.value as 'all' | '3months' | '1month')}
+                sx={{ minWidth: 160 }}
+              >
+                <MenuItem value="all">All Time</MenuItem>
+                <MenuItem value="3months">Last 3 Months</MenuItem>
+                <MenuItem value="1month">Last 1 Month</MenuItem>
+              </Select>
             </Box>
             <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={matchesPerDay} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <LineChart data={visibleMatchesPerDay} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="date" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
                 <YAxis allowDecimals={false} label={{ value: 'Matches', angle: -90, position: 'insideLeft', fontSize: 12 }} domain={[yMin, yMax]} />
