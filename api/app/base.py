@@ -1,5 +1,5 @@
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, ForeignKey, CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -75,3 +75,20 @@ class GameSeason(Base):
     start_date = Column(DateTime(timezone=True), unique=True, nullable=False)
     end_date = Column(DateTime(timezone=True), nullable=False)
     season_name = Column(String)
+
+class Gig(Base):
+    __tablename__ = "gigs"
+    __table_args__ = (
+        CheckConstraint("gig_type IN ('concert', 'festival', 'event')", name="gigs_type_valid"),
+        CheckConstraint("end_date IS NULL OR end_date >= start_date", name="gigs_date_range_valid"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=True)
+    link = Column(String(2048), nullable=True)
+    gig_type = Column(String(20), nullable=False)
+    location = Column(String(300), nullable=True)
+    maps_link = Column(String(2048), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -14,10 +14,11 @@ from .schemas import (
     PlayerCreate, PlayerUpdate, PlayerResponse,
     MatchCreate, MatchResponse,
     AuditLogResponse, MatchesPerDay,
-    SnookerState, SnookerAction
+    SnookerState, SnookerAction, GigCreate, GigResponse
 )
 from .services import PlayerService, MatchService, AuditLogService, StatsService
 from .services.snooker_service import SnookerService
+from .services.gig_service import GigService
 from .config import get_settings
 
 settings = get_settings()
@@ -267,6 +268,49 @@ async def get_seasons(
     token: dict = Depends(verify_token)
 ):
     return PlayerService.get_seasons(db)
+
+@api.get("/gigs", response_model=list[GigResponse])
+async def get_gigs(
+    include_past: bool = False,
+    db: Session = Depends(database.get_db),
+    token: dict = Depends(verify_token)
+):
+    return GigService.list_gigs(db, upcoming_only=not include_past)
+
+@api.post("/gigs", response_model=GigResponse)
+async def create_gig(
+    gig: GigCreate,
+    db: Session = Depends(database.get_db),
+    token: dict = Depends(verify_token)
+):
+    if not gig.name.strip():
+        raise HTTPException(status_code=422, detail="Gig name is required")
+    if gig.end_date and gig.end_date < gig.start_date:
+        raise HTTPException(status_code=422, detail="End date cannot be before start date")
+    values = gig.model_dump()
+    values["name"] = values["name"].strip()
+    created = GigService.create_gig(db, values)
+    AuditLogService.create_log(db, f"Gig added: {created.name}")
+    return created
+
+@api.delete("/gigs/{gig_id}")
+async def delete_gig(
+    gig_id: int,
+    request: Request,
+    db: Session = Depends(database.get_db),
+    token: dict = Depends(verify_token)
+):
+    admin_password = request.headers.get("X-Admin-Password")
+    if not admin_password or not verify_admin_password(admin_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please provide the correct admin password"
+        )
+    gig = GigService.delete_gig(db, gig_id)
+    if gig is None:
+        raise HTTPException(status_code=404, detail=f"Gig #{gig_id} not found")
+    AuditLogService.create_log(db, f"Gig #{gig_id} {gig.name} deleted")
+    return {"message": f"Gig #{gig_id} deleted successfully"}
 
 @api.delete("/matches/{match_id}")
 async def delete_match(

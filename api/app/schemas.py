@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import List, Optional, Literal
-from datetime import datetime
+from datetime import date, datetime
 
 # Player schemas
 class PlayerBase(BaseModel):
@@ -118,3 +118,21 @@ class MatchesPerDay(BaseModel):
 
     class Config:
         from_attributes = True 
+
+class GigBase(BaseModel):
+    name: str
+    start_date: date
+    end_date: Optional[date] = None
+    link: Optional[str] = None
+    gig_type: Literal['concert', 'festival', 'event']
+    location: Optional[str] = None
+    maps_link: Optional[str] = None
+
+class GigCreate(GigBase):
+    pass
+
+class GigResponse(GigBase):
+    id: int
+
+    class Config:
+        from_attributes = True

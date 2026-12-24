@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, CssBaseline, Button, Typography, Box, CircularProgress, Container, TextField, List, ListItem, ListItemText, ListItemSecondaryAction, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, FormControlLabel, Checkbox, Snackbar, Alert, Divider, Paper, useMediaQuery, useTheme, Select, MenuItem, Menu, Switch } from '@mui/material';
 import theme from './theme.ts';
@@ -27,10 +27,12 @@ import {
   Person as PersonIcon,
   EmojiEvents as EmojiEventsIcon,
   SportsScore as SportsScoreIcon,
-  Close as CloseIcon
+  Close as CloseIcon,
+  CalendarMonth as CalendarMonthIcon
 } from '@mui/icons-material';
 import InstallPrompt from './components/InstallPrompt.tsx';
 import SnookerMode from './components/SnookerMode.tsx';
+import GigCalendar from './components/GigCalendar.tsx';
 // @ts-ignore
 import krackemSponsored from './assets/krackemsponsored.png';
 import './App.css';
@@ -689,6 +691,7 @@ function App() {
         )}
         <Router basename={process.env.PUBLIC_URL || '/'}>
           <Routes>
+            <Route path="/gigs" element={<GigCalendar />} />
             <Route path="/" element={
               <div 
                 style={{ 
@@ -723,6 +726,12 @@ function App() {
                   >
                     {randomText}
                   </Typography>
+
+                  <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                    <Button component={Link} to="/gigs" variant="contained" color="secondary" size="large" startIcon={<CalendarMonthIcon />}>
+                      Gigs
+                    </Button>
+                  </Box>
 
                   <Box sx={{ mb: 2, textAlign: 'center' }}>
                     <Typography variant="h6" sx={{ mb: 1 }}>Game Season</Typography>
