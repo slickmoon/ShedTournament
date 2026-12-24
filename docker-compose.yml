@@ -26,7 +26,7 @@ services:
       dockerfile: Dockerfile
       args:
         - PUBLIC_URL=/shed
-        - REACT_APP_API_URL=http://localhost:4322/shedapi
+        - REACT_APP_API_URL=${REACT_APP_API_URL}
     restart: unless-stopped
     networks:
       - app-network
